@@ -144,6 +144,7 @@ async function handleApi(req: Request, url: URL): Promise<Response> {
           collection: bot.collection,
           buffered: chunkers.get(name)?.bufferedCount() ?? 0,
           pending: chunkers.get(name)?.pendingCount() ?? 0,
+          quarantined: chunkers.get(name)?.quarantinedCount() ?? 0,
           seenIds: chunkers.get(name)?.seen.size() ?? 0,
         }]),
       ),

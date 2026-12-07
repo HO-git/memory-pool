@@ -8,6 +8,21 @@ const PROVIDER_URLS: Record<string, string> = {
 // custom provider: set EMBEDDINGS_URL to any OpenAI-compatible /embeddings endpoint
 const ENDPOINT = process.env.EMBEDDINGS_URL || PROVIDER_URLS[PROVIDER] || '';
 
+/**
+ * An embeddings request the provider refused. `status` is the HTTP status;
+ * `tooLong` marks the input-length refusal (e.g. "maximum context length
+ * is 8192 tokens"), which no retry of the same input can fix.
+ */
+export class EmbeddingError extends Error {
+  constructor(message: string, readonly status: number, readonly tooLong: boolean) {
+    super(message);
+  }
+  /** The provider rejected this input itself (not auth, billing, rate limit or an outage). */
+  get badInput(): boolean {
+    return this.status === 400 || this.status === 413 || this.status === 422;
+  }
+}
+
 export function embeddingsProvider(): string {
   return PROVIDER;
 }
@@ -28,7 +43,8 @@ export async function generateEmbedding(text: string, model: string, dimensions:
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`${PROVIDER} embeddings ${res.status}: ${body.slice(0, 300)}`);
+    const tooLong = res.status === 400 && /context length|too long|too many tokens|maximum.*tokens/i.test(body);
+    throw new EmbeddingError(`${PROVIDER} embeddings ${res.status}: ${body.slice(0, 300)}`, res.status, tooLong);
   }
   // Same tolerant response parsing as st-qdrant-memory.
   const data = (await res.json()) as Record<string, any>;

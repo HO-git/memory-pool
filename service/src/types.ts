@@ -93,6 +93,8 @@ export interface ChunkPayload {
   source: string;
   channelId?: string;
   guildId?: string;
+  /** Set when one oversized chunk was stored as several points: the id that chunk had (shared by all its pieces). */
+  splitFrom?: string;
 }
 
 export interface ActivityEntry {

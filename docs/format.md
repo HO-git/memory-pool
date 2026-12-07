@@ -38,6 +38,24 @@ Payload:
 | `isChunk` | `true` | st-qdrant-memory's chunk marker. |
 | `source` | string | memory-pool only: which interface wrote the point (`"discord"`, `"hermes"`, …). SillyTavern's points have no `source`; st-qdrant-memory ignores the field. It lets memory-pool's points be filtered and bulk-deleted. |
 | `channelId`, `guildId` | string | memory-pool only, optional: where the conversation happened. |
+| `splitFrom` | string | memory-pool only, optional: set on each piece of a chunk too long to embed in one request (see below); the id that chunk would have had, shared by all its pieces. |
+
+### Long chunks
+
+The embedding model takes at most 8192 tokens. memory-pool stores a chunk
+longer than 20,000 characters as several points of at most that size,
+cutting at paragraph, line, sentence or word breaks. A single long message is
+cut into pieces that keep its speaker and message id, each labelled with its
+place in the original text:
+
+```
+[YYYY-MM-DD]
+Speaker: [long message, characters 19,600–36,604 of 44,863] message text
+```
+
+A piece the provider still calls too long is halved again. A piece that
+can't be embedded at all goes to `data/quarantine-<bot>.jsonl` with its full
+text, so it can be replayed by hand instead of retrying forever.
 
 ## Speaker names
 
