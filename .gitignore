@@ -1,1 +1,6 @@
 node_modules/
+
+# local backups (e.g. config.json.bak-*, src.bak-*/) can hold real collection names and IDs
+*.bak
+*.bak-*
+*.bak.*
